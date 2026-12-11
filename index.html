@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Физическая лаборатория</title>
+  <meta name="claude:search" content="Физическая лаборатория — браузерная песочница на Matter.js: из блоков, шаров, балок, колёс и грузов собирают механизмы с шарнирами, пружинами, верёвками и моторами и запускают симуляцию. Есть инженерные испытания с очками, галерея примеров (поршень ДВС, колыбель Ньютона, катапульта, подвесной мост) и сохранение в JSON. Синий холст в стиле чертежа с жёлтым выделением; похоже на Algodoo или Phun.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Физическая песочница: стройте механизмы, запускайте симуляцию, проходите инженерные испытания.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="1" y="1" width="30" height="30" rx="7" fill="#123b64"/>
+          <path d="M6 24h20" stroke="#8fb8e6" stroke-width="2" stroke-linecap="round"/>
+          <path d="M9 24 16 11l7 13" fill="none" stroke="#ffd84a" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="16" cy="11" r="3.2" fill="#123b64" stroke="#f6f8fb" stroke-width="1.8"/>
+          <circle cx="23.5" cy="8" r="2.6" fill="#e0533f"/>
+        </svg>
+        <div class="brand-text">
+          <b>Физическая лаборатория</b>
+          <span id="scene-name"></span>
+        </div>
+      </div>
+
+      <div class="tb-group" role="group" aria-label="Симуляция">
+        <button id="btn-play" class="btn primary play" type="button"></button>
+        <button id="btn-step" class="btn icon" type="button" title="Шаг: один кадр" aria-label="Шаг"></button>
+        <button id="btn-reset" class="btn" type="button" title="Сброс к конструкции (R)"><span>Сброс</span></button>
+        <div id="speed" class="seg" role="group" aria-label="Скорость времени" title="Скорость времени (замедленная съёмка)">
+          <button type="button" data-speed="0.25">¼×</button>
+          <button type="button" data-speed="0.5">½×</button>
+          <button type="button" data-speed="1">1×</button>
+          <button type="button" data-speed="2">2×</button>
+        </div>
+      </div>
+
+      <div class="tb-group" role="group" aria-label="Правка">
+        <button id="btn-undo" class="btn icon" type="button" title="Отменить (Ctrl+Z)" aria-label="Отменить"></button>
+        <button id="btn-redo" class="btn icon" type="button" title="Повторить (Ctrl+Y)" aria-label="Повторить"></button>
+        <button id="btn-bake" class="btn" type="button" title="Зафиксировать: текущее положение тел станет конструкцией"><span>Зафиксировать</span></button>
+      </div>
+
+      <div class="tb-group right" role="group" aria-label="Файлы и галерея">
+        <button id="btn-gallery" class="btn" type="button" title="Готовые механизмы"><span>Галерея</span></button>
+        <button id="btn-challenges" class="btn" type="button" title="Инженерные испытания"><span>Испытания</span></button>
+        <button id="btn-files" class="btn" type="button" title="Сохранить, открыть, JSON (Ctrl+S)"><span>Файлы</span></button>
+        <button id="btn-new" class="btn icon" type="button" title="Новая конструкция" aria-label="Новая конструкция"></button>
+        <button id="btn-help" class="btn icon" type="button" title="Справка" aria-label="Справка"></button>
+      </div>
+    </header>
+
+    <aside class="palette" id="palette" aria-label="Детали и инструменты"></aside>
+
+    <main class="stage-wrap">
+      <canvas id="stage" aria-label="Холст лаборатории"></canvas>
+      <div id="challenge-panel" class="challenge-panel" hidden></div>
+      <div class="hud hud-top">
+        <span id="hud-mode" class="badge edit">Конструктор</span>
+        <span id="hud-time" class="hud-time" hidden></span>
+      </div>
+      <div class="hud hud-bottom">
+        <div id="hud-hint" class="hud-hint" hidden></div>
+        <div class="hud-right">
+          <button id="btn-grid" class="hud-btn text" type="button" title="Привязка к сетке (G)"></button>
+          <div id="zoom" class="zoom"></div>
+          <button id="props-toggle" class="hud-btn text props-toggle" type="button">Свойства</button>
+        </div>
+      </div>
+      <div id="toasts" class="toasts" aria-live="polite"></div>
+    </main>
+
+    <aside class="props" id="props" aria-label="Свойства"></aside>
+  </div>
+
+  <div id="modal-root"></div>
+  <input type="file" id="file-input" accept=".json,application/json" hidden>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.20.0/matter.min.js"></script>
+  <script src="js/core/utils.js"></script>
+  <script src="js/core/catalog.js"></script>
+  <script src="js/core/scene.js"></script>
+  <script src="js/core/storage.js"></script>
+  <script src="js/physics/matter-patches.js"></script>
+  <script src="js/physics/simulation.js"></script>
+  <script src="js/render/camera.js"></script>
+  <script src="js/render/renderer.js"></script>
+  <script src="js/game/kit.js"></script>
+  <script src="js/game/challenges.js"></script>
+  <script src="js/game/presets.js"></script>
+  <script src="js/editor/editor.js"></script>
+  <script src="js/ui/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
